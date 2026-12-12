@@ -26,7 +26,13 @@ from app.config import (
     ROOT_DIR,
     SESSION_SECRET,
 )
-from app.database import SQLITE_DATABASE_PATH, engine, get_db, initialize_schema
+from app.database import (
+    SQLITE_DATABASE_PATH,
+    _chmod_if_owned,
+    engine,
+    get_db,
+    initialize_schema,
+)
 from app.models import Expense, FamilyMember, Receipt, User
 from app.security import (
     csrf_token,
@@ -78,12 +84,12 @@ YearFilter = Annotated[int | None, BeforeValidator(empty_year_as_none)]
 async def lifespan(_: FastAPI):
     data_dir = ROOT_DIR / "data"
     data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-    data_dir.chmod(0o700)
+    _chmod_if_owned(data_dir, 0o700)
     RECEIPTS_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
-    RECEIPTS_DIR.chmod(0o700)
+    _chmod_if_owned(RECEIPTS_DIR, 0o700)
     initialize_schema()
     if SQLITE_DATABASE_PATH and SQLITE_DATABASE_PATH.exists():
-        SQLITE_DATABASE_PATH.chmod(0o600)
+        _chmod_if_owned(SQLITE_DATABASE_PATH, 0o600)
     yield
 
 

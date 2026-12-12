@@ -12,7 +12,7 @@ os.environ["RECEIPTS_DIR"] = str(Path(TEST_DIR.name) / "receipts")
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, inspect, select
 
-from app.database import Base, SessionLocal, engine, initialize_schema
+from app.database import Base, SessionLocal, _chmod_if_owned, engine, initialize_schema
 from app.main import app
 from app.models import FamilyMember
 
@@ -367,6 +367,16 @@ def test_app_startup_initializes_private_receipt_storage():
         assert startup_client.get("/login").status_code == 200
     assert Path(os.environ["RECEIPTS_DIR"]).is_dir()
     assert Path(os.environ["RECEIPTS_DIR"]).stat().st_mode & 0o777 == 0o700
+
+
+def test_chmod_if_owned_skips_paths_owned_by_another_user(tmp_path, monkeypatch):
+    original_mode = tmp_path.stat().st_mode & 0o777
+    owner_uid = tmp_path.stat().st_uid
+    monkeypatch.setattr("app.database.os.geteuid", lambda: owner_uid + 1)
+
+    _chmod_if_owned(tmp_path, 0o700)
+
+    assert tmp_path.stat().st_mode & 0o777 == original_mode
 
 
 def test_hsa_establishment_date_flags_earlier_service_dates():

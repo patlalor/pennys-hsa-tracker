@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from sqlalchemy import create_engine, inspect
@@ -11,6 +12,11 @@ class Base(DeclarativeBase):
     pass
 
 
+def _chmod_if_owned(path: Path, mode: int) -> None:
+    if path.stat().st_uid == os.geteuid():
+        path.chmod(mode)
+
+
 SQLITE_DATABASE_PATH: Path | None = None
 if DATABASE_URL in {"sqlite://", "sqlite:///:memory:"}:
     connect_args = {"check_same_thread": False}
@@ -20,7 +26,7 @@ elif DATABASE_URL.startswith("sqlite:///"):
         database_path = str(ROOT_DIR / database_path)
     SQLITE_DATABASE_PATH = Path(database_path)
     SQLITE_DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    SQLITE_DATABASE_PATH.parent.chmod(0o700)
+    _chmod_if_owned(SQLITE_DATABASE_PATH.parent, 0o700)
     DATABASE_URL = f"sqlite:///{SQLITE_DATABASE_PATH.as_posix()}"
     connect_args = {"check_same_thread": False}
 else:

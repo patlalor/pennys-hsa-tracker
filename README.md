@@ -188,7 +188,7 @@ The cluster needs a default `StorageClass` that can provision a 10 GiB `ReadWrit
 
 To check the app without an Ingress, run `kubectl -n hsa-tracker port-forward service/hsa-tracker 8000:80`, then open <http://localhost:8000>. View logs with `kubectl -n hsa-tracker logs deployment/hsa-tracker`.
 
-The `Recreate` strategy prevents overlapping pods from writing to the same SQLite database during upgrades. Back up the entire PVC (database and receipts) together and test restoring it; stop the app before filesystem-level backups unless your storage system provides application-consistent snapshots. Check that your storage driver honors `fsGroup`; if not, configure the volume permissions for UID/GID `10001`.
+The `Recreate` strategy prevents overlapping pods from writing to the same SQLite database during upgrades. Back up the entire PVC (database and receipts) together and test restoring it; stop the app before filesystem-level backups unless your storage system provides application-consistent snapshots. `fsGroup` grants group access but does not let the app change permissions on a root-owned volume mount. The mounted `/data` directory must be writable by UID/GID `10001` so the app can create the database and receipts; check that your storage driver honors `fsGroup`, or configure the volume permissions accordingly.
 
 To upgrade, change the image to a published version tag in the manifest and re-apply it. The PVC is retained when the Deployment is deleted, but deleting the claim or its backing storage can permanently remove the database and receipts.
 
