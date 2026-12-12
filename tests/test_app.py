@@ -369,6 +369,14 @@ def test_app_startup_initializes_private_receipt_storage():
     assert Path(os.environ["RECEIPTS_DIR"]).stat().st_mode & 0o777 == 0o700
 
 
+def test_static_asset_urls_are_root_relative():
+    response = client.get("/login")
+
+    assert response.status_code == 200
+    assert 'src="/static/theme.js"' in response.text
+    assert 'href="/static/style.css"' in response.text
+
+
 def test_chmod_if_owned_skips_paths_owned_by_another_user(tmp_path, monkeypatch):
     original_mode = tmp_path.stat().st_mode & 0o777
     owner_uid = tmp_path.stat().st_uid
