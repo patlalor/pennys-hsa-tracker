@@ -58,6 +58,19 @@ View status and logs with `docker-compose ps` and `docker-compose logs -f`. Stop
 
 The published port is bound to localhost by default. For a public deployment, place the app behind an HTTPS reverse proxy, configure that proxy and firewall, and set `COOKIE_SECURE=1` in `.env`. Do not expose the app directly over plain HTTP. Back up both Docker volumes (`pennys-hsa-tracker_hsa-data` and `pennys-hsa-tracker_hsa-receipts`) together and periodically test restoring them.
 
+## Publish a versioned release
+
+The GitHub Actions workflow at `.github/workflows/docker-publish.yml` builds and publishes multi-platform images on pushes to `main` and pull requests. Pushing a semantic version tag such as `v1.0.0` also publishes `ghcr.io/patlalor/pennys-hsa-tracker:v1.0.0` and creates a GitHub Release with generated notes.
+
+After merging the desired changes to `main`, create and push a version tag:
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The workflow requires the repository's Actions `GITHUB_TOKEN` to have package write permission. If the GHCR package was created separately and remains unlinked, connect `pennys-hsa-tracker` to this repository in the package settings so the workflow token can publish to it.
+
 ## Tests
 
 ```sh
