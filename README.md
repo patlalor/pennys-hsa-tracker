@@ -58,6 +58,140 @@ View status and logs with `docker-compose ps` and `docker-compose logs -f`. Stop
 
 The published port is bound to localhost by default. For a public deployment, place the app behind an HTTPS reverse proxy, configure that proxy and firewall, and set `COOKIE_SECURE=1` in `.env`. Do not expose the app directly over plain HTTP. Back up both Docker volumes (`pennys-hsa-tracker_hsa-data` and `pennys-hsa-tracker_hsa-receipts`) together and periodically test restoring them.
 
+## Run on Kubernetes
+
+This example runs one app pod with SQLite and receipt files on the same persistent volume. It is suitable for a small, single-instance deployment; do not increase the replica count with SQLite and local receipt storage. For multiple replicas or high availability, use PostgreSQL and shared object storage instead.
+
+The cluster needs a default `StorageClass` that can provision a 10 GiB `ReadWriteOnce` volume. If it does not have one, add the appropriate `storageClassName` to the claim below. The GHCR image is public, so no image pull secret is required.
+
+1. Create a namespace and a Kubernetes Secret with a unique session key:
+
+   ```sh
+   kubectl create namespace hsa-tracker
+   kubectl -n hsa-tracker create secret generic hsa-tracker-secrets \
+     --from-literal=SESSION_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+   ```
+
+   Protect Secrets with appropriate cluster RBAC and encryption at rest, or use your cluster's external secret manager.
+
+2. Save the following manifest as `hsa-tracker.yaml` and apply it:
+
+   ```yaml
+   apiVersion: v1
+   kind: PersistentVolumeClaim
+   metadata:
+     name: hsa-tracker-data
+   spec:
+     accessModes:
+       - ReadWriteOnce
+     resources:
+       requests:
+         storage: 10Gi
+   ---
+   apiVersion: apps/v1
+   kind: Deployment
+   metadata:
+     name: hsa-tracker
+   spec:
+     replicas: 1
+     strategy:
+       type: Recreate
+     selector:
+       matchLabels:
+         app: hsa-tracker
+     template:
+       metadata:
+         labels:
+           app: hsa-tracker
+       spec:
+         securityContext:
+           runAsNonRoot: true
+           runAsUser: 10001
+           runAsGroup: 10001
+           fsGroup: 10001
+           fsGroupChangePolicy: OnRootMismatch
+         containers:
+           - name: app
+             image: ghcr.io/patlalor/pennys-hsa-tracker:v1.0.0
+             imagePullPolicy: IfNotPresent
+             ports:
+               - name: http
+                 containerPort: 8000
+             env:
+               - name: SESSION_SECRET
+                 valueFrom:
+                   secretKeyRef:
+                     name: hsa-tracker-secrets
+                     key: SESSION_SECRET
+               - name: DATABASE_URL
+                 value: sqlite:////data/hsa.db
+               - name: RECEIPTS_DIR
+                 value: /data/receipts
+               - name: COOKIE_SECURE
+                 value: "1"
+             resources:
+               requests:
+                 cpu: 100m
+                 memory: 256Mi
+               limits:
+                 cpu: "1"
+                 memory: 512Mi
+             securityContext:
+               allowPrivilegeEscalation: false
+               capabilities:
+                 drop:
+                   - ALL
+             startupProbe:
+               httpGet:
+                 path: /login
+                 port: http
+               periodSeconds: 10
+               failureThreshold: 30
+             readinessProbe:
+               httpGet:
+                 path: /login
+                 port: http
+               periodSeconds: 10
+             livenessProbe:
+               httpGet:
+                 path: /login
+                 port: http
+               periodSeconds: 20
+             volumeMounts:
+               - name: app-data
+                 mountPath: /data
+         volumes:
+           - name: app-data
+             persistentVolumeClaim:
+               claimName: hsa-tracker-data
+   ---
+   apiVersion: v1
+   kind: Service
+   metadata:
+     name: hsa-tracker
+   spec:
+     type: ClusterIP
+     selector:
+       app: hsa-tracker
+     ports:
+       - name: http
+         port: 80
+         targetPort: http
+   ```
+
+   ```sh
+   kubectl -n hsa-tracker apply -f hsa-tracker.yaml
+   kubectl -n hsa-tracker rollout status deployment/hsa-tracker
+   ```
+
+3. Configure an HTTPS Ingress with a TLS certificate to route traffic to the `hsa-tracker` Service on port `80`. The manifest sets `COOKIE_SECURE=1` for HTTPS. If testing only through an HTTP `kubectl port-forward`, temporarily set it to `0`; restore it to `1` for HTTPS deployments.
+
+To check the app without an Ingress, run `kubectl -n hsa-tracker port-forward service/hsa-tracker 8000:80`, then open <http://localhost:8000>. View logs with `kubectl -n hsa-tracker logs deployment/hsa-tracker`.
+
+The `Recreate` strategy prevents overlapping pods from writing to the same SQLite database during upgrades. Back up the entire PVC (database and receipts) together and test restoring it; stop the app before filesystem-level backups unless your storage system provides application-consistent snapshots. Check that your storage driver honors `fsGroup`; if not, configure the volume permissions for UID/GID `10001`.
+
+To upgrade, change the image to a published version tag in the manifest and re-apply it. The PVC is retained when the Deployment is deleted, but deleting the claim or its backing storage can permanently remove the database and receipts.
+
 ## Publish a versioned release
 
 The GitHub Actions workflow at `.github/workflows/docker-publish.yml` builds and publishes multi-platform images on pushes to `main` and pull requests. Pushing a semantic version tag such as `v1.0.0` also publishes `ghcr.io/patlalor/pennys-hsa-tracker:v1.0.0` and creates a GitHub Release with generated notes.
