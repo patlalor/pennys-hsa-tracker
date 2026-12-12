@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Account · HSA Tracker{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">SETTINGS</p><h1>Account</h1></div>
+</div>
+<p>Signed in as <strong>{{ user.email }}</strong></p>
+{% if saved_message %}<p class="notice" role="status">{{ saved_message }}</p>{% endif %}
+
+<section class="form-card account-section">
+  <h2>Personal information</h2>
+  {% if error_section == "profile" %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/account/profile" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-grid">
+      <label>Full name
+        <input name="full_name" maxlength="160" value="{{ profile_values.full_name }}" autocomplete="name" required>
+      </label>
+      <label>Nickname
+        <input name="nickname" maxlength="80" value="{{ profile_values.nickname }}" autocomplete="nickname">
+      </label>
+      <label>HSA establishment date
+        <input type="date" name="hsa_established_date" value="{{ profile_values.hsa_established_date }}">
+      </label>
+    </div>
+    <p class="muted">Service dates before the HSA establishment date are flagged for review; the tracker does not determine expense eligibility.</p>
+    <button class="primary" type="submit">Save profile</button>
+  </form>
+</section>
+
+<details class="form-card account-section password-disclosure" {% if error_section == "password" %}open{% endif %}>
+  <summary>Change password</summary>
+  {% if error_section == "password" %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/account/password" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Current password
+      <input type="password" name="current_password" autocomplete="current-password" required>
+    </label>
+    <div class="form-grid">
+      <label>New password
+        <input type="password" name="new_password" minlength="12" maxlength="128" autocomplete="new-password" required>
+      </label>
+      <label>Confirm new password
+        <input type="password" name="confirm_password" minlength="12" maxlength="128" autocomplete="new-password" required>
+      </label>
+    </div>
+    <small>Use at least 12 characters.</small>
+    <button class="primary" type="submit">Change password</button>
+  </form>
+</details>
+
+<section class="form-card account-section">
+  <h2>Family members</h2>
+  <p class="muted">Add people whose expenses you track. Family associations are recordkeeping labels, not a determination of HSA eligibility.</p>
+  {% if error_section == "member" %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if family_members %}
+    <ul class="family-member-list">
+      {% for member in family_members %}
+        <li><strong>{{ member.full_name }}</strong><span>{{ relationship_types[member.relationship_type] }}</span></li>
+      {% endfor %}
+    </ul>
+  {% else %}<p class="empty">No family members added yet.</p>{% endif %}
+  <form method="post" action="/account/family-members" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Full name
+      <input name="full_name" maxlength="160" value="{{ member_values.full_name }}" autocomplete="off" required>
+    </label>
+    <label>Relationship
+      <select name="relationship_type" required>
+        <option value="">Choose relationship</option>
+        {% for key, label in relationship_types.items() %}<option value="{{ key }}" {{ "selected" if key == member_values.relationship_type else "" }}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="primary" type="submit">Add family member</button>
+  </form>
+</section>
+{% endblock %}

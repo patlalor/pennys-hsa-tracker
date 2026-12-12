@@ -1,0 +1,11 @@
+<div class="receipt-preview">
+  <details>
+    <summary>Preview {{ receipt.original_name }}</summary>
+    {% if receipt.content_type.startswith("image/") %}
+      <img src="/receipts/{{ receipt.id }}/view" alt="{{ receipt.original_name }}" loading="lazy">
+    {% else %}
+      <iframe src="/receipts/{{ receipt.id }}/view" title="Preview {{ receipt.original_name }}" loading="lazy"></iframe>
+    {% endif %}
+  </details>
+  <a href="/receipts/{{ receipt.id }}">Download</a>
+</div>

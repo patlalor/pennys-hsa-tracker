@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}HSA Tracker{% endblock %}</title>
+  <script src="{{ url_for('static', path='/theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
+  <script defer src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">HSA Tracker</a>
+    {% if request.session.get("user_id") %}
+      <nav>
+        <a href="/">Dashboard</a>
+        <a href="/expenses">Expenses</a>
+        <a href="/account">Account</a>
+        <form method="post" action="/logout" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="link-button" type="submit">Sign out</button>
+        </form>
+      </nav>
+    {% else %}
+      <nav><a href="/login">Sign in</a><a href="/register">Create account</a></nav>
+    {% endif %}
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <button class="theme-toggle" id="theme-toggle" type="button">Theme: System</button>
+  <footer class="footer">Keep original records and confirm tax eligibility with a qualified tax professional.</footer>
+</body>
+</html>

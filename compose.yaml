@@ -1,0 +1,30 @@
+name: pennys-hsa-tracker
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${HSA_PORT:-8000}:8000"
+    environment:
+      SESSION_SECRET: "${SESSION_SECRET:?Set a unique SESSION_SECRET in .env}"
+      DATABASE_URL: "sqlite:////data/hsa.db"
+      RECEIPTS_DIR: "/storage/receipts"
+      COOKIE_SECURE: "${COOKIE_SECURE:-0}"
+    volumes:
+      - hsa-data:/data
+      - hsa-receipts:/storage/receipts
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/login', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  hsa-data:
+  hsa-receipts:

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · HSA Tracker{% endblock %}
+{% block head %}<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">OVERVIEW</p><h1>HSA expense tracker</h1></div>
+  <a class="primary button" href="/expenses/new">Add expense</a>
+</div>
+<form class="filter-row dashboard-filter" method="get" action="/">
+  <label for="year">Tax year
+    <select id="year" name="year" onchange="this.form.submit()">
+      {% if not years %}<option value="{{ selected_year }}">{{ selected_year }}</option>{% endif %}
+      {% for year in years %}<option value="{{ year }}" {{ "selected" if year == selected_year else "" }}>{{ year }}</option>{% endfor %}
+    </select>
+  </label>
+</form>
+<section class="summary-grid">
+  <article class="summary-card"><span>Tracked expenses · {{ selected_year }}</span><strong>${{ "%.2f"|format(summary.total) }}</strong></article>
+  <article class="summary-card"><span>Reimbursed</span><strong>${{ "%.2f"|format(summary.reimbursed) }}</strong></article>
+  <article class="summary-card"><span>Unreimbursed</span><strong>${{ "%.2f"|format(summary.unreimbursed) }}</strong></article>
+</section>
+<section class="panel">
+  <div class="section-heading"><div><h2>Yearly totals</h2><p>Expense totals and amounts still unreimbursed, by service year.</p></div></div>
+  {% if has_chart %}
+    <div class="chart-wrap"><canvas id="year-chart" aria-label="Yearly expenses and unreimbursed amounts"></canvas></div>
+  {% else %}<p class="empty">Add an expense to see your yearly chart.</p>{% endif %}
+</section>
+<section class="panel">
+  <div class="section-heading">
+    <div><h2>{{ selected_year }} expenses</h2><p>Most recent records for the selected year.</p></div>
+    <a href="/expenses?year={{ selected_year }}">View all</a>
+  </div>
+  {% if expenses %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Service date</th><th>Provider</th><th>For</th><th>Category</th><th>Amount</th><th>Status</th><th>Documents</th></tr></thead>
+      <tbody>{% for expense in expenses %}
+        <tr>
+          <td><a href="/expenses/{{ expense.id }}{% if detail_query %}?{{ detail_query }}{% endif %}">{{ expense.date_of_service }}</a></td>
+          <td>{{ expense.provider }}</td>
+          <td>{% if expense.family_member %}{{ expense.family_member.full_name }} ({{ expense.family_member.relationship_type|title }}){% else %}{{ owner_label }}{% endif %}</td>
+          <td>{{ expense.category|title }}</td>
+          <td>${{ "%.2f"|format(expense.amount) }}</td><td>{{ status_for(expense) }}</td>
+          <td>{% for receipt in expense.receipts %}{% include "expenses/_receipt_viewer.html" %}{% else %}<span class="muted">None</span>{% endfor %}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+  {% else %}<p class="empty">No expenses recorded for {{ selected_year }}.</p>{% endif %}
+</section>
+<p class="disclaimer">This tracker stores records; it does not determine whether an expense is HSA-qualified or provide tax advice.</p>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const chartData = {{ chart_json | safe }};
+    if (chartData.labels.length && window.Chart) {
+      new Chart(document.getElementById("year-chart"), {
+        type: "bar",
+        data: { labels: chartData.labels, datasets: [
+          { label: "Tracked expenses", data: chartData.total, backgroundColor: "#4b8f79" },
+          { label: "Unreimbursed", data: chartData.unreimbursed, backgroundColor: "#d9a441" }
+        ]},
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { callback: value => "$" + value.toLocaleString() } } } }
+      });
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,25 @@
+<nav class="record-nav" aria-label="Expense record navigation">
+  <div class="record-nav-side">
+    {% if previous_expense %}
+      <a class="record-nav-link" href="/expenses/{{ previous_expense.id }}{% if detail_query %}?{{ detail_query }}{% endif %}">
+        <span>← Newer record</span>
+        <strong>{{ previous_expense.provider }}</strong>
+        <small>{{ previous_expense.date_of_service }}</small>
+      </a>
+    {% else %}
+      <span class="record-nav-boundary">Newest matching record</span>
+    {% endif %}
+  </div>
+  <a class="record-nav-list" href="/expenses{% if detail_query %}?{{ detail_query }}{% endif %}">All expenses</a>
+  <div class="record-nav-side record-nav-next">
+    {% if next_expense %}
+      <a class="record-nav-link" href="/expenses/{{ next_expense.id }}{% if detail_query %}?{{ detail_query }}{% endif %}">
+        <span>Older record →</span>
+        <strong>{{ next_expense.provider }}</strong>
+        <small>{{ next_expense.date_of_service }}</small>
+      </a>
+    {% else %}
+      <span class="record-nav-boundary">Oldest matching record</span>
+    {% endif %}
+  </div>
+</nav>

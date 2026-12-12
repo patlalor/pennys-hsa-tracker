@@ -1,0 +1,24 @@
+<input type="hidden" name="year" value="{{ selected_year or '' }}">
+<input type="hidden" name="category" value="{{ selected_category }}">
+<input type="hidden" name="q" value="{{ search }}">
+{% if expenses %}
+<div class="table-wrap"><table>
+  <thead><tr><th><input type="checkbox" id="select-all-expenses" aria-label="Select all listed expenses"></th><th>Service date</th><th>Paid date</th><th>Provider / description</th><th>For</th><th>Category</th><th>Amount</th><th>Reimbursed</th><th>Status</th><th>Documents</th></tr></thead>
+  <tbody>{% for expense in expenses %}
+    <tr>
+      <td><input type="checkbox" name="expense_ids" value="{{ expense.id }}" aria-label="Select {{ expense.provider }} expense from {{ expense.date_of_service }}"></td>
+      <td><a href="/expenses/{{ expense.id }}{% if detail_query %}?{{ detail_query }}{% endif %}">{{ expense.date_of_service }}</a>
+        {% if hsa_start and expense.date_of_service < hsa_start %}<br><span class="review-flag">Before HSA establishment</span>{% endif %}
+      </td>
+      <td>{{ expense.date_paid }}</td>
+      <td><strong>{{ expense.provider }}</strong><br><span class="muted">{{ expense.description }}</span></td>
+      <td>{% if expense.family_member %}{{ expense.family_member.full_name }} ({{ expense.family_member.relationship_type|title }}){% else %}{{ owner_label }}{% endif %}</td>
+      <td>{{ expense.category|title }}</td>
+      <td>${{ "%.2f"|format(expense.amount) }}</td>
+      <td>${{ "%.2f"|format(expense.reimbursed_amount) }}</td>
+      <td>{{ status_for(expense) }}</td>
+      <td>{% for receipt in expense.receipts %}{% include "expenses/_receipt_viewer.html" %}{% else %}<span class="muted">None</span>{% endfor %}</td>
+    </tr>
+  {% endfor %}</tbody>
+</table></div>
+{% else %}<p class="empty">No matching expenses. <a href="/expenses/new">Add an expense</a>.</p>{% endif %}

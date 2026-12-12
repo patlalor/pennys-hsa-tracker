@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Expenses · HSA Tracker{% endblock %}
+{% block head %}<script defer src="{{ url_for('static', path='/bulk-actions.js') }}"></script>{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">RECORDS</p><h1>Expenses</h1></div>
+  <a class="primary button" href="/expenses/new">Add expense</a>
+</div>
+<form class="filter-row" method="get" action="/expenses"
+      hx-get="/expenses" hx-target="#expense-results" hx-trigger="change, keyup changed delay:300ms" hx-push-url="true">
+  <label for="year">Service year
+    <select id="year" name="year">
+      <option value="">All years</option>
+      {% for year in years %}<option value="{{ year }}" {{ "selected" if year == selected_year else "" }}>{{ year }}</option>{% endfor %}
+    </select>
+  </label>
+  <label for="category">Category
+    <select id="category" name="category">
+      <option value="">All categories</option>
+      {% for key, label in categories.items() %}<option value="{{ key }}" {{ "selected" if key == selected_category else "" }}>{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+  <label for="search">Search
+    <input id="search" type="search" name="q" value="{{ search }}" placeholder="Provider or description">
+  </label>
+  <button type="submit">Filter</button>
+  <a class="button" href="/expenses">Clear filters</a>
+</form>
+<form id="bulk-expense-form" method="post" action="/expenses/bulk">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if bulk_error %}<p class="error bulk-error" role="alert">{{ bulk_error }}</p>{% endif %}
+  {% if bulk_notice %}<p class="notice bulk-error" role="status">{{ bulk_notice }}</p>{% endif %}
+  <details class="bulk-disclosure">
+    <summary>Bulk actions</summary>
+    <section class="bulk-panel">
+      <div>
+      <p class="muted">Select expenses below. Only checked records will be changed.</p>
+      </div>
+      <div class="bulk-controls">
+        <div class="bulk-field">
+          <label><input type="checkbox" name="update_family_member" value="1"> Change “For” person</label>
+          <select name="family_member_id">
+            <option value="">Account owner ({{ owner_label }})</option>
+            {% for member in family_members %}
+              <option value="{{ member.id }}">{{ member.full_name }} ({{ member.relationship_type|title }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="bulk-field">
+          <label><input type="checkbox" name="update_date_paid" value="1"> Set paid date</label>
+          <input type="date" name="date_paid">
+        </div>
+        <div class="bulk-field">
+          <label><input type="checkbox" name="update_date_of_service" value="1"> Set service date</label>
+          <input type="date" name="date_of_service">
+        </div>
+        <div class="bulk-field">
+          <label><input type="checkbox" name="update_category" value="1"> Set category</label>
+          <select name="bulk_category">
+            <option value="">Choose category</option>
+            {% for key, label in categories.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="bulk-buttons">
+        <button class="primary" type="submit" name="action" value="update">Apply changes</button>
+        <button class="danger" type="submit" name="action" value="delete" onclick="return confirm('Delete the selected expenses and their uploaded documents?')">Delete selected</button>
+      </div>
+    </section>
+  </details>
+  <div id="expense-results">{% include "expenses/_table.html" %}</div>
+</form>
+{% endblock %}

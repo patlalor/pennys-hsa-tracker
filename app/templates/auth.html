@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ "Create account" if page == "register" else "Sign in" }} · HSA Tracker{% endblock %}
+{% block content %}
+{% if page == "login" %}
+<div class="welcome-layout">
+  <section class="welcome-copy">
+    <p class="eyebrow">A CLEARER WAY TO KEEP YOUR HSA RECORDS</p>
+    <h1>Your HSA records, in one place.</h1>
+    <p class="welcome-lede">Keep expenses and supporting documents together, so your healthcare spending is easier to review year after year.</p>
+    <ul class="welcome-features">
+      <li><span aria-hidden="true">01</span><div><strong>Track expenses</strong><p>Record service and paid dates, categories, reimbursements, and who an expense was for.</p></div></li>
+      <li><span aria-hidden="true">02</span><div><strong>Keep documents nearby</strong><p>Upload receipts, EOBs, and proof of payment, then preview them without downloading.</p></div></li>
+      <li><span aria-hidden="true">03</span><div><strong>Review by year</strong><p>Filter your history and see expense and reimbursement summaries at a glance.</p></div></li>
+      <li><span aria-hidden="true">04</span><div><strong>Organize for family</strong><p>Add family members and connect each expense to the person it was for.</p></div></li>
+    </ul>
+  </section>
+{% endif %}
+<section class="auth-card{% if page == 'login' %} login-card{% endif %}">
+  {% if page == "register" %}
+    <h1>Create your account</h1>
+  {% else %}
+    <p class="eyebrow">WELCOME BACK</p>
+    <h2>Sign in</h2>
+    <p class="auth-intro">Your HSA records are ready when you are.</p>
+  {% endif %}
+  {% if registered %}<p class="notice">Account created. Sign in to continue.</p>{% endif %}
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/{{ page }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Email
+      <input type="email" name="email" value="{{ email or '' }}" maxlength="254" autocomplete="email" required>
+    </label>
+    <label>Password
+      <input type="password" name="password" minlength="12" maxlength="128" autocomplete="{{ 'new-password' if page == 'register' else 'current-password' }}" required>
+    </label>
+    {% if page == "register" %}<small>Use at least 12 characters.</small>{% endif %}
+    <button class="primary" type="submit">{{ "Create account" if page == "register" else "Sign in" }}</button>
+  </form>
+  <p>{% if page == "register" %}Already registered? <a href="/login">Sign in</a>.{% else %}New here? <a href="/register">Create an account</a> to get started.{% endif %}</p>
+</section>
+{% if page == "login" %}</div>{% endif %}
+{% endblock %}

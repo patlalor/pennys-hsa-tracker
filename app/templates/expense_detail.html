@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ expense.provider }} · HSA Tracker{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">EXPENSE DETAIL</p><h1>{{ expense.provider }}</h1><p class="muted">{{ expense.description }}</p></div>
+  <div class="actions"><a class="button" href="/expenses/{{ expense.id }}/edit">Edit</a>
+    <form method="post" action="/expenses/{{ expense.id }}/delete" onsubmit="return confirm('Delete this expense and its uploaded receipts?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="danger" type="submit">Delete</button>
+    </form>
+  </div>
+</div>
+{% include "expenses/_record_nav.html" %}
+<section class="panel">
+  {% if before_hsa_start %}
+    <p class="review-warning">The service date is before the HSA establishment date on your account. Review eligibility rules before relying on this expense for reimbursement.</p>
+  {% endif %}
+  <dl class="detail-grid">
+    <div><dt>Date of service</dt><dd>{{ expense.date_of_service }}</dd></div>
+    <div><dt>Date paid</dt><dd>{{ expense.date_paid }}</dd></div>
+    <div><dt>Expense for</dt><dd>{% if expense.family_member %}{{ expense.family_member.full_name }} ({{ expense.family_member.relationship_type|title }}){% else %}{{ owner_label }}{% endif %}</dd></div>
+    <div><dt>Category</dt><dd>{{ expense.category|title }}</dd></div>
+    <div><dt>Expense amount</dt><dd>${{ "%.2f"|format(expense.amount) }}</dd></div>
+    <div><dt>Reimbursed</dt><dd>${{ "%.2f"|format(expense.reimbursed_amount) }}</dd></div>
+    <div><dt>Reimbursement status</dt><dd>{{ status_for(expense) }}</dd></div>
+    {% if expense.date_reimbursed %}<div><dt>Date reimbursed</dt><dd>{{ expense.date_reimbursed }}</dd></div>{% endif %}
+  </dl>
+</section>
+<section class="panel" x-data="{ uploading: false }">
+  <div class="section-heading"><div><h2>Supporting documents</h2><p>PDF, PNG, and JPEG files up to 10 MB each.</p></div></div>
+  {% if expense.receipts %}
+    <ul class="receipt-list">
+      {% for receipt in expense.receipts %}
+        <li><div>{% include "expenses/_receipt_viewer.html" %}<span class="muted">{{ document_types[receipt.document_type] }} · {{ (receipt.size_bytes / 1024)|round|int }} KB</span></div>
+          <form method="post" action="/receipts/{{ receipt.id }}/delete" onsubmit="return confirm('Delete this document?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link-button danger-text" type="submit">Remove</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}<p class="empty">No supporting documents uploaded yet.</p>{% endif %}
+  <form class="upload-form stack" method="post" action="/expenses/{{ expense.id }}/receipts" enctype="multipart/form-data" @submit="uploading = true">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Document type<select name="document_type" required>
+      {% for key, label in document_types.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+    </select></label>
+    <label>Receipt or supporting document<input type="file" name="upload" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" capture="environment" required></label>
+    <small class="upload-hint">On a phone, take a photo or choose an existing file.</small>
+    <button class="primary" type="submit" :disabled="uploading"><span x-text="uploading ? 'Uploading…' : 'Upload document'">Upload document</span></button>
+  </form>
+</section>
+<p class="disclaimer">Records shown here do not establish that an expense is HSA-qualified. Keep original documentation and confirm applicable rules.</p>
+{% include "expenses/_record_nav.html" %}
+{% endblock %}

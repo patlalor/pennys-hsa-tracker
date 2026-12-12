@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit expense" if expense else "Add expense" }} · HSA Tracker{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">RECORD</p><h1>{{ "Edit expense" if expense else "Add expense" }}</h1></div>
+  <a href="{{ '/expenses/' ~ expense.id if expense else '/expenses' }}">Cancel</a>
+</div>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="{{ '/expenses/' ~ expense.id ~ '/edit' if expense else '/expenses/new' }}" class="form-card stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="form-grid">
+    <label>Date of service<input type="date" name="date_of_service" value="{{ values.date_of_service }}" required></label>
+    <label>Date paid<input type="date" name="date_paid" value="{{ values.date_paid }}" required></label>
+    <label>Provider<input name="provider" maxlength="160" value="{{ values.provider }}" required></label>
+    <label>Category<select name="category" required>
+      <option value="">Choose category</option>
+      {% for key, label in categories.items() %}<option value="{{ key }}" {{ "selected" if key == values.category else "" }}>{{ label }}</option>{% endfor %}
+    </select></label>
+    <label>Expense for
+      <select name="family_member_id">
+        <option value="" {{ "selected" if not values.family_member_id else "" }}>Account owner ({{ owner_label }})</option>
+        {% for member in family_members %}
+          <option value="{{ member.id }}" {{ "selected" if values.family_member_id == member.id|string else "" }}>{{ member.full_name }} ({{ member.relationship_type|title }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="wide">Description<input name="description" maxlength="500" value="{{ values.description }}" required></label>
+    <label>Expense amount<input type="number" name="amount" min="0.01" max="99999999.99" step="0.01" value="{{ values.amount }}" required></label>
+    <label>Reimbursed amount<input type="number" name="reimbursed_amount" min="0" max="99999999.99" step="0.01" value="{{ values.reimbursed_amount }}" required></label>
+    <label>Date reimbursed<input type="date" name="date_reimbursed" value="{{ values.date_reimbursed }}"></label>
+  </div>
+  <p class="muted">Track service and payment dates separately. Enter a reimbursement date if any amount has been reimbursed.</p>
+  <button class="primary" type="submit">Save expense</button>
+</form>
+{% endblock %}
