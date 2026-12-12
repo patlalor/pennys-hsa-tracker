@@ -42,17 +42,19 @@ Install `psycopg[binary]` when using PostgreSQL. Set `COOKIE_SECURE=1` when serv
 
 Docker Compose runs the app as a non-root user and keeps the SQLite database and uploaded receipts in separate persistent volumes.
 
+The commands below use the `docker-compose` executable. If your Docker installation provides Compose as a plugin, use `docker compose` instead.
+
 1. Copy `.env.example` to `.env`.
 2. Generate a unique session secret with `python -c 'import secrets; print(secrets.token_urlsafe(48))'` and put it in `.env` as `SESSION_SECRET`.
 3. Start the app:
 
    ```sh
-   docker compose up --build -d
+   docker-compose up --build -d
    ```
 
 4. Open <http://localhost:8000>. Set `HSA_PORT` in `.env` to use a different local port.
 
-View status and logs with `docker compose ps` and `docker compose logs -f`. Stop the app with `docker compose down`; this preserves both volumes. **Do not use `docker compose down -v` unless you intend to delete the database and all uploaded receipts.**
+View status and logs with `docker-compose ps` and `docker-compose logs -f`. Stop the app with `docker-compose down`; this preserves both volumes. **Do not use `docker-compose down -v` unless you intend to delete the database and all uploaded receipts.**
 
 The published port is bound to localhost by default. For a public deployment, place the app behind an HTTPS reverse proxy, configure that proxy and firewall, and set `COOKIE_SECURE=1` in `.env`. Do not expose the app directly over plain HTTP. Back up both Docker volumes (`pennys-hsa-tracker_hsa-data` and `pennys-hsa-tracker_hsa-receipts`) together and periodically test restoring them.
 
